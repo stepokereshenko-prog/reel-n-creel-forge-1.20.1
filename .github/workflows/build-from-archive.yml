@@ -1,1 +1,47 @@
 
+name: Build Reel n Creel Forge 1.20.1
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'reel-n-creel-forge-1.20.1-progress-32.zip'
+      - '.github/workflows/build-from-archive.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Extract source
+        run: |
+          mkdir -p /tmp/creel-source
+          unzip -q reel-n-creel-forge-1.20.1-progress-32.zip -d /tmp/creel-source
+          test -f /tmp/creel-source/build.gradle
+          cp -a /tmp/creel-source/. .
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace clean build
+
+      - name: Upload JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-n-creel-forge-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+
