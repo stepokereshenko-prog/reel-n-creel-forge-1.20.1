@@ -23,19 +23,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Extract source
+      - name: Extract source archive
+        shell: bash
         run: |
           mkdir -p /tmp/creel-source
           unzip -q reel-n-creel-forge-1.20.1-progress-32.zip -d /tmp/creel-source
-          test -f /tmp/creel-source/build.gradle
-          cp -a /tmp/creel-source/. .
+          PROJECT_DIR="$(find /tmp/creel-source -type f -name build.gradle -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Не найден build.gradle в архиве"
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR"/. .
+
+      - name: Verify Gradle wrapper
+        run: |
+          test -f ./gradlew
+          test -f ./gradle/wrapper/gradle-wrapper.properties
+          chmod +x ./gradlew
 
       - name: Build
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace clean build
+        run: ./gradlew --no-daemon --stacktrace clean build
 
       - name: Upload JAR
         if: success()
