@@ -107,15 +107,15 @@ forge.write_text(s2, encoding='utf-8')
 # Spawn eggs must hold a supplier because Forge may construct the item registry
 # before the EntityType registry has populated the FISH lookup map.
 s = compat.read_text(encoding='utf-8')
-if 'import net.minecraftforge.common.DeferredSpawnEggItem;' not in s:
+if 'import net.minecraftforge.common.ForgeSpawnEggItem;' not in s:
     marker = 'import net.minecraft.world.item.SpawnEggItem;\n'
     assert marker in s, 'SpawnEggItem import not found in Compat.java'
-    s = s.replace(marker, 'import net.minecraftforge.common.DeferredSpawnEggItem;\n', 1)
+    s = s.replace(marker, marker + 'import net.minecraftforge.common.ForgeSpawnEggItem;\n', 1)
 old = '''    public static SpawnEggItem spawnEgg(EntityType<? extends Mob> type, Item.Properties properties) {
         return new SpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, properties);
     }'''
 new = '''    public static SpawnEggItem spawnEgg(Supplier<? extends EntityType<? extends Mob>> type, Item.Properties properties) {
-        return new DeferredSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, properties);
+        return new ForgeSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, properties);
     }'''
 if old in s:
     s = s.replace(old, new, 1)
@@ -125,8 +125,8 @@ if 'import java.util.function.Supplier;' not in s:
     marker = 'import java.util.'
     idx = s.find(marker)
     if idx < 0:
-        s = s.replace('import net.minecraftforge.common.DeferredSpawnEggItem;\n',
-                      'import net.minecraftforge.common.DeferredSpawnEggItem;\nimport java.util.function.Supplier;\n', 1)
+        s = s.replace('import net.minecraftforge.common.ForgeSpawnEggItem;\n',
+                      'import net.minecraftforge.common.ForgeSpawnEggItem;\nimport java.util.function.Supplier;\n', 1)
     else:
         s = s[:idx] + 'import java.util.function.Supplier;\n' + s[idx:]
 compat.write_text(s, encoding='utf-8')
