@@ -131,3 +131,17 @@ if 'import java.util.function.Supplier;' not in s:
         s = s[:idx] + 'import java.util.function.Supplier;\n' + s[idx:]
 compat.write_text(s, encoding='utf-8')
 print('Applied deferred entity and supplier-backed spawn egg registration fix.')
+
+
+# Fix held-rod model resource locations. ResourceLocation paths are relative to
+# assets/<namespace>/models, so "item/held/..." incorrectly resolves to
+# models/item/item/held/.... The actual models live under models/item/held/....
+held_models = next(root.rglob("HeldRodModels.java"), None)
+assert held_models is not None, "HeldRodModels.java not found"
+held_text = held_models.read_text(encoding="utf-8")
+if '"item/held/' in held_text:
+    held_text = held_text.replace('"item/held/', '"held/')
+elif '"held/' not in held_text:
+    raise AssertionError("Held rod model path literal not found")
+held_models.write_text(held_text, encoding="utf-8")
+print("Fixed held rod model resource paths.")
