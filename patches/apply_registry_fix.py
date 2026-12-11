@@ -1,0 +1,105 @@
+from pathlib import Path
+
+root = Path('.')
+mod = root / 'src/main/java/io/github/esclovrrivulet/creel/CreelMod.java'
+forge = root / 'src/main/java/io/github/esclovrrivulet/creel/CreelForge.java'
+
+s = mod.read_text(encoding='utf-8')
+if 'public interface DeferredRegistrar<T>' not in s:
+    marker = '''    public interface Registrar<T> {
+        void register(ResourceLocation id, T value);
+    }
+'''
+    assert marker in s, 'Registrar declaration not found'
+    s = s.replace(marker, marker + '''
+    @FunctionalInterface
+    public interface DeferredRegistrar<T> {
+        void register(ResourceLocation id, Supplier<T> value);
+    }
+''', 1)
+
+if 'import java.util.function.Supplier;' not in s:
+    marker = 'import java.util.Map;\n'
+    assert marker in s, 'Map import not found'
+    s = s.replace(marker, marker + 'import java.util.function.Supplier;\n', 1)
+
+start = s.index('    public static void registerEntityTypes(')
+end = s.index('    public static List<SpawnPlacement> spawnPlacements()', start)
+s = s[:start] + '''    public static void registerEntityTypes(DeferredRegistrar<EntityType<?>> registrar) {
+        for (Species species : FishTable.ALL) {
+            ResourceLocation id = new ResourceLocation(MOD_ID, species.id());
+            registrar.register(id, () -> {
+                EntityType<FishEntity> type = EntityType.Builder.of(FishEntity::new, MobCategory.MISC)
+                    .sized(species.width(), species.height())
+                    .clientTrackingRange(4).build(id.toString());
+                FISH.put(species.id(), type);
+                return type;
+            });
+        }
+    }
+
+''' + s[end:]
+
+start = s.index('    public static void registerItems(')
+end = s.index('    public static void registerCreativeTab(', start)
+s = s[:start] + '''    public static void registerItems(DeferredRegistrar<Item> registrar) {
+        // Item suppliers are deliberately deferred: fish entities must already be
+        // registered before spawn eggs and the fish bucket are constructed.
+        for (Species species : FishTable.ALL) {
+            ResourceLocation egg = new ResourceLocation(MOD_ID, species.egg());
+            registrar.register(egg, () -> {
+                Item item = Compat.spawnEgg(FISH.get(species.id()), new Item.Properties());
+                EGGS.add(item);
+                return item;
+            });
+        }
+
+        ResourceLocation bucket = new ResourceLocation(MOD_ID, "fish_bucket");
+        registrar.register(bucket, () -> {
+            FISH_BUCKET = new FishBucketItem(new Item.Properties().stacksTo(1));
+            return FISH_BUCKET;
+        });
+
+        for (RodTable.Rod rod : RodTable.ALL) {
+            ResourceLocation id = new ResourceLocation(MOD_ID, rod.id());
+            registrar.register(id, () -> {
+                Item item = new CastingRodItem(rod, new Item.Properties().durability(rod.durability()));
+                RODS.put(rod.id(), item);
+                return item;
+            });
+        }
+
+        registrar.register(new ResourceLocation(MOD_ID, "fish_morsel"), () -> {
+            FISH_MORSEL = new Item(new Item.Properties().food(food(1, 0.1F)));
+            return FISH_MORSEL;
+        });
+        registrar.register(new ResourceLocation(MOD_ID, "cooked_fish_morsel"), () -> {
+            COOKED_FISH_MORSEL = new Item(Compat.quickFood(new Item.Properties(), food(2, 0.6F)));
+            return COOKED_FISH_MORSEL;
+        });
+        registrar.register(new ResourceLocation(MOD_ID, "raw_fish"), () -> {
+            RAW_FISH = new Item(new Item.Properties().food(food(2, 0.1F)));
+            return RAW_FISH;
+        });
+        registrar.register(new ResourceLocation(MOD_ID, "fish_steak"), () -> {
+            FISH_STEAK = new Item(new Item.Properties().food(food(5, 0.6F)));
+            return FISH_STEAK;
+        });
+    }
+
+''' + s[end:]
+mod.write_text(s, encoding='utf-8')
+
+s = forge.read_text(encoding='utf-8')
+s2 = s.replace(
+    'CreelMod.registerEntityTypes((id, value) -> ENTITIES.register(id.getPath(), () -> value));',
+    'CreelMod.registerEntityTypes((id, supplier) -> ENTITIES.register(id.getPath(), supplier));'
+).replace(
+    'CreelMod.registerItems((id, value) -> ITEMS.register(id.getPath(), () -> value));',
+    'CreelMod.registerItems((id, supplier) -> ITEMS.register(id.getPath(), supplier));'
+)
+assert s2 != s, 'Expected Forge registration calls were not found'
+assert 'ENTITIES.register(id.getPath(), supplier)' in s2
+assert 'ITEMS.register(id.getPath(), supplier)' in s2
+forge.write_text(s2, encoding='utf-8')
+print('Applied deferred entity and dependent item registration fix.')
