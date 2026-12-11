@@ -150,3 +150,13 @@ for java_file in root.rglob("*.java"):
 if not fixed_files:
     raise AssertionError("No Java model path containing item/held/ was found")
 print("Fixed held rod model paths in: " + ", ".join(fixed_files))
+
+# Temporary diagnostics for line attachment: print relevant source to CI logs.
+for source_name in ("RodPose.java", "RodLine.java", "HeldRodModels.java",
+                    "HeldItemModelMixin.java", "FirstPersonHandsBaseMixin.java",
+                    "EntitySubmitBaseMixin.java"):
+    matches = list(root.rglob(source_name))
+    for source_file in matches:
+        print("\\n===== SOURCE " + source_name + " =====\\n")
+        print(source_file.read_text(encoding="utf-8"))
+
