@@ -3,6 +3,7 @@ from pathlib import Path
 root = Path('.')
 mod = root / 'src/main/java/io/github/esclovrrivulet/creel/CreelMod.java'
 forge = root / 'src/main/java/io/github/esclovrrivulet/creel/CreelForge.java'
+compat = root / 'src/main/java/io/github/esclovrrivulet/creel/compat/Compat.java'
 
 s = mod.read_text(encoding='utf-8')
 if 'public interface DeferredRegistrar<T>' not in s:
@@ -48,7 +49,7 @@ s = s[:start] + '''    public static void registerItems(DeferredRegistrar<Item> 
         for (Species species : FishTable.ALL) {
             ResourceLocation egg = new ResourceLocation(MOD_ID, species.egg());
             registrar.register(egg, () -> {
-                Item item = Compat.spawnEgg(FISH.get(species.id()), new Item.Properties());
+                Item item = Compat.spawnEgg(() -> FISH.get(species.id()), new Item.Properties());
                 EGGS.add(item);
                 return item;
             });
@@ -102,4 +103,31 @@ assert s2 != s, 'Expected Forge registration calls were not found'
 assert 'ENTITIES.register(id.getPath(), supplier)' in s2
 assert 'ITEMS.register(id.getPath(), supplier)' in s2
 forge.write_text(s2, encoding='utf-8')
-print('Applied deferred entity and dependent item registration fix.')
+ 
+# Spawn eggs must hold a supplier because Forge may construct the item registry
+# before the EntityType registry has populated the FISH lookup map.
+s = compat.read_text(encoding='utf-8')
+if 'import net.minecraftforge.common.DeferredSpawnEggItem;' not in s:
+    marker = 'import net.minecraft.world.item.SpawnEggItem;\n'
+    assert marker in s, 'SpawnEggItem import not found in Compat.java'
+    s = s.replace(marker, 'import net.minecraftforge.common.DeferredSpawnEggItem;\n', 1)
+old = '''    public static SpawnEggItem spawnEgg(EntityType<? extends Mob> type, Item.Properties properties) {
+        return new SpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, properties);
+    }'''
+new = '''    public static SpawnEggItem spawnEgg(Supplier<? extends EntityType<? extends Mob>> type, Item.Properties properties) {
+        return new DeferredSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, properties);
+    }'''
+if old in s:
+    s = s.replace(old, new, 1)
+elif new not in s:
+    raise AssertionError('spawnEgg helper signature not found')
+if 'import java.util.function.Supplier;' not in s:
+    marker = 'import java.util.'
+    idx = s.find(marker)
+    if idx < 0:
+        s = s.replace('import net.minecraftforge.common.DeferredSpawnEggItem;\n',
+                      'import net.minecraftforge.common.DeferredSpawnEggItem;\nimport java.util.function.Supplier;\n', 1)
+    else:
+        s = s[:idx] + 'import java.util.function.Supplier;\n' + s[idx:]
+compat.write_text(s, encoding='utf-8')
+print('Applied deferred entity and supplier-backed spawn egg registration fix.')
