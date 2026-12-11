@@ -133,15 +133,20 @@ compat.write_text(s, encoding='utf-8')
 print('Applied deferred entity and supplier-backed spawn egg registration fix.')
 
 
-# Fix held-rod model resource locations. ResourceLocation paths are relative to
-# assets/<namespace>/models, so "item/held/..." incorrectly resolves to
-# models/item/item/held/.... The actual models live under models/item/held/....
-held_models = next(root.rglob("HeldRodModels.java"), None)
-assert held_models is not None, "HeldRodModels.java not found"
-held_text = held_models.read_text(encoding="utf-8")
-if '"item/held/' in held_text:
-    held_text = held_text.replace('"item/held/', '"held/')
-elif '"held/' not in held_text:
-    raise AssertionError("Held rod model path literal not found")
-held_models.write_text(held_text, encoding="utf-8")
-print("Fixed held rod model resource paths.")
+# Fix held-rod model resource locations. Minecraft model ResourceLocations
+# are resolved relative to assets/<namespace>/models. The original source
+# prepends "item/" to a path already rooted at item/held, producing
+# models/item/item/held/... and the missing-model magenta/black placeholder.
+import re
+
+fixed_files = []
+for java_file in root.rglob("*.java"):
+    source = java_file.read_text(encoding="utf-8")
+    updated = re.sub(r'(["\\'])item/held/', r'\\1held/', source)
+    if updated != source:
+        java_file.write_text(updated, encoding="utf-8")
+        fixed_files.append(str(java_file.relative_to(root)))
+
+if not fixed_files:
+    raise AssertionError("No Java model path containing item/held/ was found")
+print("Fixed held rod model paths in: " + ", ".join(fixed_files))
