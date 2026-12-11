@@ -1,4 +1,3 @@
-
 name: Build Reel n Creel Forge 1.20.1
 
 on:
@@ -7,6 +6,7 @@ on:
     paths:
       - 'reel-n-creel-forge-1.20.1-progress-32.zip'
       - '.github/workflows/build-from-archive.yml'
+      - 'patches/**'
 
 permissions:
   contents: read
@@ -36,6 +36,9 @@ jobs:
           fi
           cp -a "$PROJECT_DIR"/. .
 
+      - name: Apply maintained source patches
+        run: python3 patches/apply_registry_fix.py
+
       - name: Verify Gradle wrapper
         run: |
           test -f ./gradlew
@@ -52,4 +55,3 @@ jobs:
           name: reel-n-creel-forge-1.20.1
           path: build/libs/*.jar
           if-no-files-found: error
-
