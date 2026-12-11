@@ -142,7 +142,7 @@ import re
 fixed_files = []
 for java_file in root.rglob("*.java"):
     source = java_file.read_text(encoding="utf-8")
-    updated = re.sub(r'(["\\'])item/held/', r'\\1held/', source)
+    updated = re.sub(r"""(["'])item/held/""", r"\\1held/", source)
     if updated != source:
         java_file.write_text(updated, encoding="utf-8")
         fixed_files.append(str(java_file.relative_to(root)))
