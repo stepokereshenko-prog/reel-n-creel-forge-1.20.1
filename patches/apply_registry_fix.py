@@ -152,7 +152,7 @@ if not fixed_files:
 print("Fixed held rod model paths in: " + ", ".join(fixed_files))
 
 # Temporary diagnostics for line attachment: print relevant source to CI logs.
-for source_name in ("RodPose.java", "RodLine.java", "HeldRodModels.java",
+for source_name in ("RodPose.java", "RodLine.java", "RodAnim.java", "HeldRodModels.java",
                     "HeldItemModelMixin.java", "FirstPersonHandsBaseMixin.java",
                     "EntitySubmitBaseMixin.java"):
     matches = list(root.rglob(source_name))
@@ -160,3 +160,15 @@ for source_name in ("RodPose.java", "RodLine.java", "HeldRodModels.java",
         print("\\n===== SOURCE " + source_name + " =====\\n")
         print(source_file.read_text(encoding="utf-8"))
 
+
+
+# Print all call sites that connect the held rod pose to the fishing line,
+# plus mixin configuration files, so hook applicability can be verified.
+for java_file in root.rglob("*.java"):
+    source = java_file.read_text(encoding="utf-8")
+    if "RodLine.start(" in source or "RodPose." in source:
+        print("\\n===== RELATED SOURCE " + str(java_file.relative_to(root)) + " =====\\n")
+        print(source)
+for config in root.rglob("*mixins*.json"):
+    print("\\n===== MIXIN CONFIG " + str(config.relative_to(root)) + " =====\\n")
+    print(config.read_text(encoding="utf-8"))
