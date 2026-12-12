@@ -151,26 +151,47 @@ if not fixed_files:
     raise AssertionError("No Java model path containing item/held/ was found")
 print("Fixed held rod model paths in: " + ", ".join(fixed_files))
 
-# Temporary diagnostics for line attachment: print relevant source to CI logs.
-for source_name in ("RodPose.java", "RodLine.java", "RodAnim.java", "HeldRodModels.java",
-                    "HeldItemModelMixin.java", "FirstPersonHandsBaseMixin.java",
-                    "EntitySubmitBaseMixin.java"):
-    matches = list(root.rglob(source_name))
-    for source_file in matches:
-        print("\\n===== SOURCE " + source_name + " =====\\n")
-        print(source_file.read_text(encoding="utf-8"))
+# Connect the captured rod-tip position to the actual vanilla fishing-line
+# attachment point. FishingHookRenderer computes the start point in this method;
+# without this injection RodLine.start() is never consulted by the renderer.
+mixin_dir = root / "src/main/java/io/github/esclovrrivulet/creel/mixin"
+mixin_dir.mkdir(parents=True, exist_ok=True)
+line_mixin = mixin_dir / "FishingHookRendererMixin.java"
+line_mixin.write_text("""package io.github.esclovrrivulet.creel.mixin;
 
+import net.minecraft.client.renderer.entity.FishingHookRenderer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import io.github.esclovrrivulet.creel.client.RodLine;
 
+@Mixin(FishingHookRenderer.class)
+public abstract class FishingHookRendererMixin {
+    @Inject(
+        method = "getPlayerHandPos(Lnet/minecraft/world/entity/player/Player;FF)Lnet/minecraft/world/phys/Vec3;",
+        at = @At("RETURN"),
+        cancellable = true,
+        require = 1
+    )
+    private void creel$useCapturedRodTip(Player player, float swing, float partialTicks,
+                                         CallbackInfoReturnable<Vec3> cir) {
+        Vec3 vanilla = cir.getReturnValue();
+        if (vanilla != null) {
+            cir.setReturnValue(RodLine.start(player, swing, partialTicks, vanilla));
+        }
+    }
+}
+""", encoding="utf-8")
 
-# Print all call sites that connect the held rod pose to the fishing line,
-# plus mixin configuration files, so hook applicability can be verified.
-for java_file in root.rglob("*.java"):
-    source = java_file.read_text(encoding="utf-8")
-    if ("RodLine" in source or "RodPose." in source
-            or "FishingHookRenderer" in source or "renderFishingLine" in source
-            or "renderLine" in source or "getPlayerOwner" in source):
-        print("\\n===== RELATED SOURCE " + str(java_file.relative_to(root)) + " =====\\n")
-        print(source)
-for config in root.rglob("*mixins*.json"):
-    print("\\n===== MIXIN CONFIG " + str(config.relative_to(root)) + " =====\\n")
-    print(config.read_text(encoding="utf-8"))
+config_path = root / "src/main/resources/creel.mixins.json"
+import json
+config = json.loads(config_path.read_text(encoding="utf-8"))
+client_mixins = config.setdefault("client", [])
+if "FishingHookRendererMixin" not in client_mixins:
+    client_mixins.append("FishingHookRendererMixin")
+config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+
+print("Connected RodLine.start() to FishingHookRenderer.getPlayerHandPos().")
