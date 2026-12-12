@@ -166,7 +166,9 @@ for source_name in ("RodPose.java", "RodLine.java", "RodAnim.java", "HeldRodMode
 # plus mixin configuration files, so hook applicability can be verified.
 for java_file in root.rglob("*.java"):
     source = java_file.read_text(encoding="utf-8")
-    if "RodLine.start(" in source or "RodPose." in source:
+    if ("RodLine" in source or "RodPose." in source
+            or "FishingHookRenderer" in source or "renderFishingLine" in source
+            or "renderLine" in source or "getPlayerOwner" in source):
         print("\\n===== RELATED SOURCE " + str(java_file.relative_to(root)) + " =====\\n")
         print(source)
 for config in root.rglob("*mixins*.json"):
