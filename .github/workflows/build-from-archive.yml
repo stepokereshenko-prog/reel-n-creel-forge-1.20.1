@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p /tmp/creel-source
           unzip -q reel-n-creel-forge-1.20.1-progress-32.zip -d /tmp/creel-source
-          PROJECT_DIR="$(find /tmp/creel-source -type f -name build.gradle -printf '%h\n' | head -n 1)"
+          PROJECT_DIR="$(find /tmp/creel-source -type f -name build.gradle -printf '%h\\n' | head -n 1)"
           if [ -z "$PROJECT_DIR" ]; then
             echo "Не найден build.gradle в архиве"
             exit 1
@@ -37,7 +37,9 @@ jobs:
           cp -a "$PROJECT_DIR"/. .
 
       - name: Apply maintained source patches
-        run: python3 patches/apply_registry_fix.py
+        run: |
+          python3 patches/apply_registry_fix.py
+          python3 patches/apply_fishing_line_origin.py
 
       - name: Verify Gradle wrapper
         run: |
