@@ -7,6 +7,7 @@ on:
       - 'reel-n-creel-forge-1.20.1-progress-32.zip'
       - '.github/workflows/build-from-archive.yml'
       - 'patches/**'
+      - 'patches/build-trigger.txt'
 
 permissions:
   contents: read
