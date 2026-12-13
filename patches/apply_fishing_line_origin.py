@@ -42,29 +42,7 @@ public abstract class FishingHookRendererMixin {
         return corrected.subtract(feet).subtract(0.0D, owner.getEyeHeight(Pose.STANDING), 0.0D);
     }
 
-    private static float creel$thirdPersonComponent(Player owner, FishingHook hook, float partialTicks, float vanilla, int axis) {
-        if (owner == null) return vanilla;
-        RodTable.Rod rod = RodLine.lineRod(owner);
-        if (rod == null) return vanilla;
-        HumanoidArm arm = rod == StickRodTable.FISHING_ROD ? RodLine.vanillaArm(owner) : RodLine.holdingArm(owner);
-        Vec3 tip = RodPose.tip(owner, rod, arm, false, partialTicks);
-        if (tip == null) return vanilla;
-        Vec3 relative = tip.subtract(hook.getPosition(partialTicks));
-        return (float)(axis == 0 ? relative.x : axis == 1 ? relative.y : relative.z);
-    }
 
-    @ModifyVariable(method = "render(Lnet/minecraft/world/entity/projectile/FishingHook;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("STORE"), ordinal = 6, require = 0)
-    private float creel$thirdPersonLineX(float x, @Local(argsOnly = true) FishingHook hook, @Local(argsOnly = true, ordinal = 1) float partialTicks, @Local(ordinal = 0) Player owner) {
-        return creel$thirdPersonComponent(owner, hook, partialTicks, x, 0);
-    }
-    @ModifyVariable(method = "render(Lnet/minecraft/world/entity/projectile/FishingHook;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("STORE"), ordinal = 7, require = 0)
-    private float creel$thirdPersonLineY(float y, @Local(argsOnly = true) FishingHook hook, @Local(argsOnly = true, ordinal = 1) float partialTicks, @Local(ordinal = 0) Player owner) {
-        return creel$thirdPersonComponent(owner, hook, partialTicks, y, 1);
-    }
-    @ModifyVariable(method = "render(Lnet/minecraft/world/entity/projectile/FishingHook;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("STORE"), ordinal = 8, require = 0)
-    private float creel$thirdPersonLineZ(float z, @Local(argsOnly = true) FishingHook hook, @Local(argsOnly = true, ordinal = 1) float partialTicks, @Local(ordinal = 0) Player owner) {
-        return creel$thirdPersonComponent(owner, hook, partialTicks, z, 2);
-    }
 }
 """
 mixin.write_text(source.strip() + "\n", encoding="utf-8")
