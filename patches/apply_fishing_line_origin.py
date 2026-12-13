@@ -39,7 +39,7 @@ public abstract class FishingHookRendererMixin {
         Vec3 feet = owner.getPosition(partialTicks);
         Vec3 vanillaWorld = feet.add(handOffset).add(0.0D, owner.getEyeHeight(Pose.STANDING), 0.0D);
         Vec3 corrected = RodLine.start(owner, 0.0F, partialTicks, vanillaWorld);
-        return corrected.subtract(feet).subtract(0.0D, owner.getStandingEyeHeight(), 0.0D);
+        return corrected.subtract(feet).subtract(0.0D, owner.getEyeHeight(Pose.STANDING), 0.0D);
     }
 
     private static float creel$thirdPersonComponent(Player owner, FishingHook hook, float partialTicks, float vanilla, int axis) {
