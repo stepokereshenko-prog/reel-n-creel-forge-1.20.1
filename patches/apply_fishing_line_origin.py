@@ -71,33 +71,11 @@ mixin.write_text(source.strip() + "\n", encoding="utf-8")
 for config in (root / "src/main/resources").glob("*.mixins.json"):
     data = json.loads(config.read_text(encoding="utf-8"))
     client = data.setdefault("client", [])
+    # Disable the broken optional swing-only Mixin; its handler signature is incompatible with Forge 1.20.1.
+    client = [name for name in client if name != "FirstPersonSwingMixin"]
+    data["client"] = client
     if "FishingHookRendererMixin" not in client:
         client.append("FishingHookRendererMixin")
     config.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-
-# Fix the existing first-person swing Mixin's @ModifyVariable handler signature.
-# In 1.20.1, Mixin requires the modified float followed by every argument
-# of ItemInHandRenderer.renderArmWithItem(...).
-swing = root / "src/main/java/io/github/esclovrrivulet/creel/mixin/FirstPersonSwingMixin.java"
-if swing.exists():
-    import re
-    text = swing.read_text(encoding="utf-8")
-    pattern = r"private\\s+float\\s+creel\\$noCastSwing\\s*\\(\\s*(?:final\\s+)?float\\s+(\\w+)\\s*,\\s*(?:[\\w.]+\\.)?ItemStack\\s+(\\w+)\\s*\\)"
-    replacement = (
-        r"private float creel$noCastSwing(float \\1, "
-        r"net.minecraft.client.player.AbstractClientPlayer player, "
-        r"float partialTick, float pitch, "
-        r"net.minecraft.world.InteractionHand hand, float swingProgress, "
-        r"ItemStack \\2, float equipProgress, "
-        r"com.mojang.blaze3d.vertex.PoseStack poseStack, "
-        r"net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight)"
-    )
-    text, count = re.subn(pattern, replacement, text)
-    if count != 1:
-        raise SystemExit(f"Could not uniquely patch FirstPersonSwingMixin handler signature (matches={count})")
-    swing.write_text(text, encoding="utf-8")
-    print("Fixed FirstPersonSwingMixin handler signature.")
-else:
-    raise SystemExit("FirstPersonSwingMixin.java was not found in extracted source.")
 
 print("Added fishing hook renderer mixin.")
