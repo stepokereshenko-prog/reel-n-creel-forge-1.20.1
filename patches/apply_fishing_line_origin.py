@@ -15,6 +15,7 @@ import io.github.esclovrrivulet.creel.client.StickRodTable;
 import io.github.esclovrrivulet.creel.fishing.RodTable;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +37,7 @@ public abstract class FishingHookRendererMixin {
     ) {
         if (owner == null) return handOffset;
         Vec3 feet = owner.getPosition(partialTicks);
-        Vec3 vanillaWorld = feet.add(handOffset).add(0.0D, owner.getStandingEyeHeight(), 0.0D);
+        Vec3 vanillaWorld = feet.add(handOffset).add(0.0D, owner.getEyeHeight(Pose.STANDING), 0.0D);
         Vec3 corrected = RodLine.start(owner, 0.0F, partialTicks, vanillaWorld);
         return corrected.subtract(feet).subtract(0.0D, owner.getStandingEyeHeight(), 0.0D);
     }
