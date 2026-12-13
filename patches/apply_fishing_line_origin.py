@@ -82,7 +82,7 @@ swing = root / "src/main/java/io/github/esclovrrivulet/creel/mixin/FirstPersonSw
 if swing.exists():
     import re
     text = swing.read_text(encoding="utf-8")
-    pattern = r"private\\s+float\\s+creel\\$noCastSwing\\s*\\(\\s*float\\s+(\\w+)\\s*,\\s*ItemStack\\s+(\\w+)\\s*\\)"
+    pattern = r"private\\s+float\\s+creel\\$noCastSwing\\s*\\(\\s*(?:final\\s+)?float\\s+(\\w+)\\s*,\\s*(?:[\\w.]+\\.)?ItemStack\\s+(\\w+)\\s*\\)"
     replacement = (
         r"private float creel$noCastSwing(float \\1, "
         r"net.minecraft.client.player.AbstractClientPlayer player, "
