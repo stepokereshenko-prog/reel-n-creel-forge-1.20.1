@@ -52,6 +52,19 @@ jobs:
       - name: Build
         run: ./gradlew --no-daemon --stacktrace clean build
 
+
+      - name: Upload patched source for renderer diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-n-creel-source-diagnostic
+          path: |
+            src/main/java/**
+            src/main/resources/**
+            build.gradle
+            gradle.properties
+          if-no-files-found: warn
+
       - name: Upload JAR
         if: success()
         uses: actions/upload-artifact@v4
