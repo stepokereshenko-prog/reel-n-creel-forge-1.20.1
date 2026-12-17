@@ -1,1 +1,1 @@
-build 55 - restore 3D held rod model path and hook
+build 59 - correct held model ResourceLocations and normalize model rotation angles
