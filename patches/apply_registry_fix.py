@@ -131,3 +131,45 @@ if 'import java.util.function.Supplier;' not in s:
         s = s[:idx] + 'import java.util.function.Supplier;\n' + s[idx:]
 compat.write_text(s, encoding='utf-8')
 print('Applied deferred entity and supplier-backed spawn egg registration fix.')
+
+# Fix held-item model ResourceLocations. Minecraft's item model loader already
+# prefixes models/item/, so IDs must start with held/, not item/held/.
+java_files = list((root / 'src/main/java').rglob('*.java'))
+held_rewrites = 0
+for path in java_files:
+    source = path.read_text(encoding='utf-8')
+    fixed = source.replace('"item/held/', '"held/').replace('"item/held"', '"held"')
+    if fixed != source:
+        held_rewrites += source.count('"item/held/')
+        path.write_text(fixed, encoding='utf-8')
+if held_rewrites == 0:
+    print('WARNING: no item/held/ Java string literals found; verify held model ID construction.')
+else:
+    print(f'Corrected {held_rewrites} held-model ResourceLocation string(s).')
+
+# Minecraft block/item model JSON only permits these element rotation angles.
+allowed_angles = (-45.0, -22.5, 0.0, 22.5, 45.0)
+model_root = root / 'src/main/resources/assets/creel/models'
+changed_json = 0
+changed_angles = []
+if model_root.exists():
+    for path in model_root.rglob('*.json'):
+        import json
+        data = json.loads(path.read_text(encoding='utf-8'))
+        changed = False
+        for element_index, element in enumerate(data.get('elements', [])):
+            rotation = element.get('rotation')
+            if isinstance(rotation, dict) and isinstance(rotation.get('angle'), (int, float)):
+                original = float(rotation['angle'])
+                nearest = min(allowed_angles, key=lambda value: abs(value - original))
+                if abs(original - nearest) > 1e-9:
+                    rotation['angle'] = nearest
+                    changed = True
+                    changed_angles.append((str(path.relative_to(root)), element_index, original, nearest))
+        if changed:
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+            changed_json += 1
+print(f'Normalized invalid model rotation angles in {changed_json} JSON file(s); {len(changed_angles)} angle(s) changed.')
+for entry in changed_angles[:30]:
+    print('  rotation:', *entry)
+
