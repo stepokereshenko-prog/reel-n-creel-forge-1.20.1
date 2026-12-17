@@ -118,6 +118,8 @@ for config in (root / "src/main/resources").glob("*.mixins.json"):
     data["client"] = client
     if "FishingHookRendererMixin" not in client:
         client.append("FishingHookRendererMixin")
+    if "GameRendererInvoker" not in client:
+        client.append("GameRendererInvoker")
     config.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 print("Connected the custom rod line renderer and enabled interpolated fight tension.")
