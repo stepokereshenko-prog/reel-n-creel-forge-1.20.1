@@ -70,5 +70,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reel-n-creel-forge-1.20.1
-          path: build/libs/*.jar
+          path: build/libs/*-all.jar
           if-no-files-found: error
