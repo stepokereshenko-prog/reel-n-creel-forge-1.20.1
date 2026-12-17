@@ -1,1 +1,1 @@
-build 59 - correct held model ResourceLocations and normalize model rotation angles
+build 60 - ensure valid JSON output after angle normalization
