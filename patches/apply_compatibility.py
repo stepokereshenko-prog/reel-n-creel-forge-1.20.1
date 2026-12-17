@@ -2,10 +2,10 @@ from pathlib import Path
 import json
 
 root = Path("src/main/resources")
-keep_client = {"HeldItemModelMixin", "HeldItemOwnerMixin"}
+keep_client = {"HeldItemOwnerMixin"}
 disabled = []
 
-# Restore one visual hook at a time. HeldItemModelMixin and HeldItemOwnerMixin are the first candidates:
+# Restore one visual hook at a time. HeldItemOwnerMixin is enabled while HeldItemModelMixin stays disabled:
 # it handles the custom held-rod model while all other client hooks remain off.
 for config in root.glob("*.mixins.json"):
     data = json.loads(config.read_text(encoding="utf-8"))
@@ -23,5 +23,5 @@ mixin_source = Path(
 if mixin_source.exists():
     mixin_source.unlink()
 
-print("Client visual test: enabled HeldItemModelMixin and HeldItemOwnerMixin.")
+print("Client visual test: enabled HeldItemOwnerMixin only.")
 print("Other disabled client mixins: " + (", ".join(disabled) if disabled else "none"))
