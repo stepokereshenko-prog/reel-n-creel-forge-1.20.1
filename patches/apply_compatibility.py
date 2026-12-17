@@ -2,11 +2,10 @@ from pathlib import Path
 import json
 
 root = Path("src/main/resources")
-keep_client = {"HeldItemOwnerMixin", "PlayerRodStateMixin"}
+keep_client = {"HeldItemOwnerMixin", "HeldItemModelMixin", "PlayerRodStateMixin"}
 disabled = []
 
-# Restore visual hooks one at a time. HeldItemModelMixin remains disabled because
-# it was associated with the missing/error texture in the previous test.
+# Restore the custom held-rod model hook after correcting its model resource path.
 for config in root.glob("*.mixins.json"):
     data = json.loads(config.read_text(encoding="utf-8"))
     client_entries = data.get("client", [])
