@@ -6,3 +6,4 @@ Validate first-person yaw-stage hook.
 
 first-person-hook-xrot-injection
 fix-first-person-swing-mixin-signature
+compatibility-diagnostic-disable-all-client-mixins
