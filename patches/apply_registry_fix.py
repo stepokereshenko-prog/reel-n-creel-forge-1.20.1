@@ -167,7 +167,7 @@ if model_root.exists():
                     changed = True
                     changed_angles.append((str(path.relative_to(root)), element_index, original, nearest))
         if changed:
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
             changed_json += 1
 print(f'Normalized invalid model rotation angles in {changed_json} JSON file(s); {len(changed_angles)} angle(s) changed.')
 for entry in changed_angles[:30]:
