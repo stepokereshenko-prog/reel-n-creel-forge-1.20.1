@@ -1,1 +1,1 @@
-build 53 - enable PlayerRodStateMixin
+build 55 - restore 3D held rod model path and hook
